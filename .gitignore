@@ -1,0 +1,12 @@
+.idea
+.DS_Store
+.vscode/
+.env
+
+# dependencies
+/client/node_modules
+/server/node_modules
+
+# production
+/client/build
+/server/dist
