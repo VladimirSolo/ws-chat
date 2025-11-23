@@ -1,60 +1,23 @@
-import { useRef, useState } from "react";
-
-type ChatMessage = {
-  event: "message";
-  username: string;
-  message: string;
-  id: number;
-};
-
-type ConnectionMessage = {
-  event: "connection";
-  username: string;
-  id: number;
-};
-
-type Message = ChatMessage | ConnectionMessage;
+import { useState } from "react";
+import { useWebSocket } from "../hooks/useWebSocket";
 
 export const WebSocketChat = () => {
-  const [messages, setMessages] = useState<Message[]>([]);
   const [value, setValue] = useState("");
-  const socket = useRef<WebSocket | null>(null);
-  const [connected, setConnected] = useState(false);
   const [username, setUsername] = useState("");
 
-  function connect() {
-    socket.current = new WebSocket("ws://localhost:8181");
+  const { messages, connected, connect, sendMessage } = useWebSocket();
 
-    socket.current.onopen = () => {
-      setConnected(true);
-      const message = {
-        event: "connection",
-        username,
-        id: Date.now(),
-      };
-      socket.current?.send(JSON.stringify(message));
-    };
-    socket.current.onmessage = (event) => {
-      const message = JSON.parse(event.data);
-      setMessages((prev) => [message, ...prev]);
-    };
-    socket.current.onclose = () => {
-      console.log("Socket закрыт");
-    };
-    socket.current.onerror = () => {
-      console.log("Socket произошла ошибка");
-    };
-  }
+  const handleConnect = () => {
+    if (username.trim()) {
+      connect(username);
+    }
+  };
 
-  const sendMessage = async () => {
-    const message = {
-      username,
-      message: value,
-      id: Date.now(),
-      event: "message",
-    };
-    socket.current?.send(JSON.stringify(message));
-    setValue("");
+  const handleSendMessage = () => {
+    if (value.trim()) {
+      sendMessage(username, value);
+      setValue("");
+    }
   };
 
   if (!connected) {
@@ -65,9 +28,9 @@ export const WebSocketChat = () => {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             type="text"
-            placeholder="Введите ваше имя"
+            placeholder="Enter your name"
           />
-          <button onClick={connect}>Войти</button>
+          <button onClick={handleConnect}>Enter</button>
         </div>
       </div>
     );
@@ -82,14 +45,14 @@ export const WebSocketChat = () => {
             onChange={(e) => setValue(e.target.value)}
             type="text"
           />
-          <button onClick={sendMessage}>Отправить</button>
+          <button onClick={handleSendMessage}>Send</button>
         </div>
         <div className="messages">
           {messages.map((mess) => (
             <div key={mess.id}>
               {mess.event === "connection" ? (
                 <div className="connection_message">
-                  Пользователь {mess.username} подключился
+                  User {mess.username} connected
                 </div>
               ) : (
                 <div className="message">
